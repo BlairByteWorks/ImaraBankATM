@@ -1,0 +1,1336 @@
+<Window x:Class="ImaraBankATM.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Imara Bank Kenya (IBK) — 24/7 Smart ATM Terminal"
+        Width="1280"
+        Height="780"
+        MinWidth="980"
+        MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="{StaticResource BgCanvasBrush}"
+        FontFamily="{StaticResource UiFont}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed">
+
+    <Window.Resources>
+        <!-- Reusable Transaction Row Template -->
+        <DataTemplate x:Key="TransactionRowTemplate">
+            <Border Background="#0C1C16"
+                    BorderBrush="#193327"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="155" />
+                        <ColumnDefinition Width="135" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="145" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Timestamp}"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ReferenceCode}"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding Type}"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,0,10,0"
+                               VerticalAlignment="Center" />
+
+                    <Border x:Name="CategoryBadge"
+                            Grid.Column="3"
+                            CornerRadius="6"
+                            Padding="8,3"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Background="#1B2E26">
+                        <TextBlock x:Name="CategoryText"
+                                   Text="{Binding BadgeCategory}"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+
+                    <TextBlock x:Name="AmountText"
+                               Grid.Column="4"
+                               Text="{Binding SignedAmountDisplay}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="12.5"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               Margin="0,0,12,0" />
+
+                    <TextBlock Grid.Column="5"
+                               Text="{Binding BalanceAfterDisplay}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="12.5"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding BadgeCategory}" Value="CREDIT">
+                    <Setter TargetName="CategoryBadge" Property="Background" Value="#1E00A86B" />
+                    <Setter TargetName="CategoryText" Property="Foreground" Value="#2EE59D" />
+                    <Setter TargetName="AmountText" Property="Foreground" Value="#2EE59D" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeCategory}" Value="DEBIT">
+                    <Setter TargetName="CategoryBadge" Property="Background" Value="#26EAB308" />
+                    <Setter TargetName="CategoryText" Property="Foreground" Value="#F5C74C" />
+                    <Setter TargetName="AmountText" Property="Foreground" Value="#F8888C" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeCategory}" Value="DECLINED">
+                    <Setter TargetName="CategoryBadge" Property="Background" Value="#2BE5484D" />
+                    <Setter TargetName="CategoryText" Property="Foreground" Value="#FF8589" />
+                    <Setter TargetName="AmountText" Property="Foreground" Value="#FF8589" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeCategory}" Value="SECURITY">
+                    <Setter TargetName="CategoryBadge" Property="Background" Value="#1A3240" />
+                    <Setter TargetName="CategoryText" Property="Foreground" Value="#88C0D0" />
+                    <Setter TargetName="AmountText" Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <!-- =============================================================== -->
+        <!-- 1. WELCOME / LOCK SCREEN (DARK EMERALD & GOLD KIOSK)            -->
+        <!-- =============================================================== -->
+        <Grid x:Name="HeroPinScreen" Visibility="Visible">
+            <!-- Background image layer -->
+            <Image x:Name="HeroBgImage"
+                   Stretch="UniformToFill"
+                   Opacity="0.34" />
+
+            <!-- Deep obsidian-emerald gradient scrim -->
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#EE050E0B" Offset="0" />
+                        <GradientStop Color="#DC081C14" Offset="0.55" />
+                        <GradientStop Color="#EA06110D" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Subtle ambient emerald glow -->
+            <Ellipse Width="520" Height="520"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="-140,-140,0,0"
+                     IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#2200A86B" Offset="0" />
+                        <GradientStop Color="#0000A86B" Offset="1" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Subtle ambient gold glow -->
+            <Ellipse Width="460" Height="460"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,-120,-120"
+                     IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#1CEAB308" Offset="0" />
+                        <GradientStop Color="#00EAB308" Offset="1" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Centered Dual-Pane Kiosk Card -->
+            <Border MaxWidth="920"
+                    MaxHeight="610"
+                    Margin="28"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="#E60C1C16"
+                    BorderBrush="#2C5D48"
+                    BorderThickness="1.5"
+                    CornerRadius="22">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="40" ShadowDepth="10" Opacity="0.7" />
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.08*" />
+                        <ColumnDefinition Width="0.92*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left Brand & Status Pane -->
+                    <Border Grid.Column="0"
+                            CornerRadius="21,0,0,21"
+                            Padding="40,36"
+                            BorderBrush="#1F4233"
+                            BorderThickness="0,0,1,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#112A20" Offset="0" />
+                                <GradientStop Color="#0A1913" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Crest + Brand Name -->
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Width="48" Height="48"
+                                        CornerRadius="12"
+                                        Background="#1F00A86B"
+                                        BorderBrush="#00A86B"
+                                        BorderThickness="1.5"
+                                        Margin="0,0,14,0">
+                                    <Path Data="M12,2L4,5v6.09c0,5.05,3.41,9.76,8,10.91c4.59-1.15,8-5.86,8-10.91V5L12,2z M12,6.5l4,2v3.1c0,2.5-1.6,4.9-4,5.7c-2.4-0.8-4-3.2-4-5.7V8.5L12,6.5z"
+                                          Fill="{StaticResource BrandGoldSoftBrush}"
+                                          Width="24" Height="24"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="IMARA BANK KENYA"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               FontSize="16"
+                                               FontWeight="Bold" />
+                                    <Border Background="#22EAB308"
+                                            CornerRadius="5"
+                                            Padding="7,2"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,4,0,0">
+                                        <TextBlock Text="24/7 SMART ATM TERMINAL"
+                                                   Foreground="{StaticResource BrandGoldSoftBrush}"
+                                                   FontSize="9.5"
+                                                   FontWeight="Bold" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Hero Headline -->
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,24">
+                                <TextBlock Text="Karibu Imara Bank."
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           FontSize="32"
+                                           FontWeight="Bold" />
+                                <TextBlock Text="Pamoja Tunajenga."
+                                           Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           FontFamily="Georgia"
+                                           FontSize="26"
+                                           FontWeight="Bold"
+                                           FontStyle="Italic"
+                                           Margin="0,4,0,18" />
+
+                                <TextBlock Text="Fast, secure, round-the-clock Kenyan commercial banking. Check balances, deposit cash, withdraw KES, transfer funds, and print official receipts."
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           FontSize="13.5"
+                                           LineHeight="21"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,22" />
+
+                                <!-- Live Status Pill -->
+                                <Border Background="#091510"
+                                        BorderBrush="#1F4233"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="14,10">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <Ellipse Width="8" Height="8"
+                                                     Fill="#05C27C"
+                                                     Margin="0,0,8,0"
+                                                     VerticalAlignment="Center" />
+                                            <TextBlock Text="TERMINAL ONLINE · IBK-ATM-NRB-001 (KENYATTA AVE)"
+                                                       Foreground="#2EE59D"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       FontSize="10.5"
+                                                       FontWeight="Bold" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="TxtTerminalClock"
+                                                   Text="23 Dec 2026 · 04:48:00"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12"
+                                                   Margin="16,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Security Notice & Demo Helper -->
+                            <Border Grid.Row="2"
+                                    Background="#091510"
+                                    BorderBrush="#1D3B2E"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="14,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Path Grid.Column="0"
+                                          Data="M18,8h-1V6c0-2.76-2.24-5-5-5S7,3.24,7,6v2H6c-1.1,0-2,0.9-2,2v10c0,1.1,0.9,2,2,2h12c1.1,0,2-0.9,2-2V10C20,8.9,19.1,8,18,8z M12,17c-1.1,0-2-0.9-2-2s0.9-2,2-2s2,0.9,2,2S13.1,17,12,17z M15.1,8H8.9V6c0-1.71,1.39-3.1,3.1-3.1s3.1,1.39,3.1,3.1V8z"
+                                          Fill="{StaticResource BrandEmeraldBrush}"
+                                          Width="16" Height="16"
+                                          Stretch="Uniform"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="SHA-256 Protected · 3-Attempt Lockout · 60s Auto-Lock"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="Demo PINs: 1234 · 2580 · 4321"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="11"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right PIN Keypad Pane -->
+                    <Grid Grid.Column="1" Margin="34,34">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,18">
+                            <TextBlock Text="ENTER YOUR 4-DIGIT ATM PIN"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="14.5"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Use the keypad below or your keyboard"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="12"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <!-- 4 Glowing PIN Indicator Dots + Backspace -->
+                        <StackPanel Grid.Row="1"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,0,0,18">
+                            <Border x:Name="PinDot0" Width="54" Height="54" CornerRadius="12"
+                                    Background="#091510" BorderBrush="#264B3B" BorderThickness="1.5" Margin="5,0">
+                                <TextBlock x:Name="PinDotText0" Text="" FontSize="24" Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="PinDot1" Width="54" Height="54" CornerRadius="12"
+                                    Background="#091510" BorderBrush="#264B3B" BorderThickness="1.5" Margin="5,0">
+                                <TextBlock x:Name="PinDotText1" Text="" FontSize="24" Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="PinDot2" Width="54" Height="54" CornerRadius="12"
+                                    Background="#091510" BorderBrush="#264B3B" BorderThickness="1.5" Margin="5,0">
+                                <TextBlock x:Name="PinDotText2" Text="" FontSize="24" Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="PinDot3" Width="54" Height="54" CornerRadius="12"
+                                    Background="#091510" BorderBrush="#264B3B" BorderThickness="1.5" Margin="5,0">
+                                <TextBlock x:Name="PinDotText3" Text="" FontSize="24" Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Button x:Name="BtnPinBackspace"
+                                    Width="42" Height="54"
+                                    Margin="6,0,0,0"
+                                    Padding="0"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    ToolTip="Backspace"
+                                    Click="BtnPinBackspace_Click">
+                                <Path Data="M22,3H7C6.31,3,5.77,3.35,5.41,3.88L0,12l5.41,8.11c0.36,0.53,0.9,0.89,1.59,0.89h15c1.1,0,2-0.9,2-2V5C24,3.9,23.1,3,22,3z M19,15.59L17.59,17L14,13.41L10.41,17L9,15.59L12.59,12L9,8.41L10.41,7L14,10.59L17.59,7L19,8.41L15.41,12L19,15.59z"
+                                      Fill="{StaticResource TextSecondaryBrush}"
+                                      Width="16" Height="16"
+                                      Stretch="Uniform" />
+                            </Button>
+                        </StackPanel>
+
+                        <!-- 3x4 Tactile Numeric Keypad -->
+                        <UniformGrid Grid.Row="2" Columns="3" Rows="4" Width="312" HorizontalAlignment="Center">
+                            <Button Content="1" Tag="1" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="2" Tag="2" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="3" Tag="3" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="4" Tag="4" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="5" Tag="5" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="6" Tag="6" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="7" Tag="7" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="8" Tag="8" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="9" Tag="9" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="CLEAR" Style="{StaticResource KeypadClearStyle}" Click="BtnKeypadClear_Click" />
+                            <Button Content="0" Tag="0" Style="{StaticResource KeypadKeyStyle}" Click="BtnKeypadDigit_Click" />
+                            <Button Content="ENTER" Style="{StaticResource KeypadEnterStyle}" Click="BtnKeypadEnter_Click" />
+                        </UniformGrid>
+
+                        <!-- Status / Error Feedback Pill -->
+                        <Border x:Name="PinFeedbackBorder"
+                                Grid.Row="3"
+                                Background="#0A1913"
+                                BorderBrush="#1D3B2E"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="12,9"
+                                Margin="0,16,0,0">
+                            <TextBlock x:Name="TxtPinFeedback"
+                                       Text="Ready for PIN entry. Maximum 3 attempts before lockout."
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- =============================================================== -->
+        <!-- 2. AUTHENTICATED SMART ATM WORKSPACE                            -->
+        <!-- =============================================================== -->
+        <Grid x:Name="AtmWorkspaceScreen" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3" />
+                <RowDefinition Height="76" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Gold Accent Line -->
+            <Rectangle Grid.Row="0">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00A86B" Offset="0" />
+                        <GradientStop Color="#EAB308" Offset="0.5" />
+                        <GradientStop Color="#00A86B" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Top Header Bar -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource BgSidebarBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="22,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Brand Left -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="40" Height="40"
+                                CornerRadius="10"
+                                Background="#1F00A86B"
+                                BorderBrush="#00A86B"
+                                BorderThickness="1.2"
+                                Margin="0,0,12,0">
+                            <Path Data="M12,2L4,5v6.09c0,5.05,3.41,9.76,8,10.91c4.59-1.15,8-5.86,8-10.91V5L12,2z"
+                                  Fill="{StaticResource BrandGoldSoftBrush}"
+                                  Width="20" Height="20"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="IMARA BANK KENYA"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="15"
+                                       FontWeight="Bold" />
+                            <TextBlock Text="Kenyatta Ave · Terminal IBK-ATM-NRB-001"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="11.5" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Customer Badge Center -->
+                    <Border Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="#10231B"
+                            BorderBrush="#1F4233"
+                            BorderThickness="1"
+                            CornerRadius="26"
+                            Padding="8,6,18,6">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="34" Height="34"
+                                    CornerRadius="17"
+                                    Margin="0,0,12,0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#00A86B" Offset="0" />
+                                        <GradientStop Color="#EAB308" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock x:Name="TxtTopInitials"
+                                           Text="WK"
+                                           Foreground="#06140D"
+                                           FontSize="12.5"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtTopCustomerName"
+                                           Text="WANJIKU KAMAU"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           FontSize="12.5"
+                                           FontWeight="Bold" />
+                                <TextBlock x:Name="TxtTopAccountNumber"
+                                           Text="A/C 011094827100"
+                                           Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="11" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Countdown Badge + Eject Card Right -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="IdleBadgeBorder"
+                                Background="#1F00A86B"
+                                BorderBrush="#00A86B"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="12,8"
+                                Margin="0,0,10,0">
+                            <TextBlock x:Name="TxtIdleCountdown"
+                                       Text="AUTO-LOCK 60s"
+                                       Foreground="#2EE59D"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="11.5"
+                                       FontWeight="Bold" />
+                        </Border>
+                        <Button Content="EJECT CARD"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Click="BtnEjectCard_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Body: Sidebar + Content Stage -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="252" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Navigation Sidebar -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource BgSidebarBrush}"
+                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="0,0,1,0"
+                        Padding="14,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="ATM SERVICES"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   FontSize="11"
+                                   FontWeight="Bold"
+                                   Margin="12,0,0,10" />
+
+                        <StackPanel Grid.Row="1">
+                            <RadioButton x:Name="NavOverview"
+                                         Content="Overview &amp; Balance"
+                                         GroupName="AtmNav"
+                                         IsChecked="True"
+                                         Tag="M3,13h8V3H3V13z M3,21h8v-6H3V21z M13,21h8V11h-8V21z M13,3v6h8V3H13z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                            <RadioButton x:Name="NavDeposit"
+                                         Content="Cash Deposit"
+                                         GroupName="AtmNav"
+                                         Tag="M11,16h2v-4h3l-4-5l-4,5h3V16z M5,20h14c1.1,0,2-0.9,2-2V6c0-1.1-0.9-2-2-2H5C3.9,4,3,4.9,3,6v12C3,19.1,3.9,20,5,20z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                            <RadioButton x:Name="NavWithdraw"
+                                         Content="Cash Withdrawal"
+                                         GroupName="AtmNav"
+                                         Tag="M12,17l4-5h-3V8h-2v4H8L12,17z M5,20h14c1.1,0,2-0.9,2-2V6c0-1.1-0.9-2-2-2H5C3.9,4,3,4.9,3,6v12C3,19.1,3.9,20,5,20z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                            <RadioButton x:Name="NavTransfer"
+                                         Content="Funds Transfer"
+                                         GroupName="AtmNav"
+                                         Tag="M6.99,11L3,15l3.99,4v-3H14v-2H6.99V11z M21,9l-3.99-4v3H10v2h7.01v3L21,9z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                            <RadioButton x:Name="NavStatement"
+                                         Content="Mini-Statement"
+                                         GroupName="AtmNav"
+                                         Tag="M14,2H6C4.9,2,4,2.9,4,4v16c0,1.1,0.9,2,2,2h12c1.1,0,2-0.9,2-2V8L14,2z M16,18H8v-2h8V18z M16,14H8v-2h8V14z M13,9V3.5L18.5,9H13z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                            <RadioButton x:Name="NavSecurity"
+                                         Content="Security &amp; PIN"
+                                         GroupName="AtmNav"
+                                         Tag="M12,1L3,5v6c0,5.55,3.84,10.74,9,12c5.16-1.26,9-6.45,9-12V5L12,1z M12,11.99h7c-0.53,4.12-3.28,7.79-7,8.94V12H5V6.3l7-3.11V11.99z"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="NavButton_Checked" />
+                        </StackPanel>
+
+                        <!-- Terminal Info Footer Card -->
+                        <Border Grid.Row="2"
+                                Background="#091510"
+                                BorderBrush="#1D3B2E"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="14,12">
+                            <StackPanel>
+                                <TextBlock Text="TERMINAL LIMITS"
+                                           Foreground="{StaticResource BrandGoldSoftBrush}"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,6" />
+                                <TextBlock Text="Withdrawal: KES 200 – 40,000"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           FontSize="11.5"
+                                           Margin="0,0,0,3" />
+                                <TextBlock Text="Denomination: Multiples of KES 100"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           FontSize="11.5"
+                                           Margin="0,0,0,3" />
+                                <TextBlock Text="PIN Storage: 256-bit SHA-256"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           FontSize="11" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Main Content Stage -->
+                <Grid Grid.Column="1" Background="{StaticResource BgCanvasBrush}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Dismissible In-App Toast Banner -->
+                    <Border x:Name="ToastBanner"
+                            Grid.Row="0"
+                            Visibility="Collapsed"
+                            Margin="28,18,28,0"
+                            CornerRadius="12"
+                            Padding="16,12"
+                            BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="TxtToastTitle"
+                                           Text="Notice"
+                                           FontSize="13"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="TxtToastMessage"
+                                           Text=""
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Content="✕"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    VerticalAlignment="Center"
+                                    Click="BtnDismissToast_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Scrollable Views -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="28,22,28,28">
+                        <Grid MaxWidth="1120" HorizontalAlignment="Stretch">
+
+                            <!-- 1. OVERVIEW & BALANCE VIEW -->
+                            <StackPanel x:Name="ViewOverview" Visibility="Visible">
+                                <Grid Margin="0,0,0,20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.28*" />
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="0.92*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Left: Available Balance Card -->
+                                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,10">
+                                                <TextBlock Text="AVAILABLE ACCOUNT BALANCE"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           FontSize="11.5"
+                                                           FontWeight="Bold"
+                                                           VerticalAlignment="Center" />
+                                                <Button x:Name="BtnToggleBalancePrivacy"
+                                                        Content="Hide Balance"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Padding="12,5"
+                                                        FontSize="11.5"
+                                                        HorizontalAlignment="Right"
+                                                        Click="BtnToggleBalancePrivacy_Click" />
+                                            </Grid>
+
+                                            <TextBlock x:Name="TxtHeroBalance"
+                                                       Text="KES 65,400.00"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       FontSize="38"
+                                                       FontWeight="Bold"
+                                                       Margin="0,0,0,6" />
+
+                                            <TextBlock x:Name="TxtOverviewAccountMeta"
+                                                       Text="WANJIKU KAMAU  ·  Account No: 011094827100"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       FontSize="13"
+                                                       Margin="0,0,0,22" />
+
+                                            <WrapPanel>
+                                                <Button Content="Print Balance Receipt"
+                                                        Style="{StaticResource GoldButtonStyle}"
+                                                        Margin="0,0,10,8"
+                                                        Click="BtnPrintBalanceReceipt_Click" />
+                                                <Button Content="Quick Withdraw"
+                                                        Style="{StaticResource PrimaryButtonStyle}"
+                                                        Margin="0,0,0,8"
+                                                        Click="BtnQuickWithdrawNav_Click" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Right: Virtual Imara Debit Card -->
+                                    <Border Grid.Column="2"
+                                            CornerRadius="18"
+                                            BorderBrush="#4DA37A"
+                                            BorderThickness="1"
+                                            Padding="24,22"
+                                            ClipToBounds="True">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#0D4B33" Offset="0" />
+                                                <GradientStop Color="#09291D" Offset="0.55" />
+                                                <GradientStop Color="#07120E" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="22" ShadowDepth="6" Opacity="0.45" />
+                                        </Border.Effect>
+
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Card Top Row -->
+                                            <Grid Grid.Row="0">
+                                                <StackPanel>
+                                                    <TextBlock Text="IMARA BANK"
+                                                               Foreground="{StaticResource BrandGoldSoftBrush}"
+                                                               FontSize="15"
+                                                               FontWeight="Bold" />
+                                                    <TextBlock Text="INFINITE DEBIT"
+                                                               Foreground="#A5C9B8"
+                                                               FontSize="9.5"
+                                                               FontWeight="Bold" />
+                                                </StackPanel>
+                                                <!-- Metallic Chip -->
+                                                <Border Width="42" Height="30"
+                                                        CornerRadius="6"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center"
+                                                        BorderBrush="#F5C74C"
+                                                        BorderThickness="1">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#F6D773" Offset="0" />
+                                                            <GradientStop Color="#C99714" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Grid Margin="5">
+                                                        <Rectangle Height="1" Fill="#8F6A0A" VerticalAlignment="Center" />
+                                                        <Rectangle Width="1" Fill="#8F6A0A" HorizontalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+
+                                            <!-- Card Number -->
+                                            <TextBlock x:Name="TxtVirtualCardNo"
+                                                       Grid.Row="1"
+                                                       Text="••••  ••••  ••••  9001"
+                                                       Foreground="White"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       FontSize="19"
+                                                       FontWeight="Bold"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,24" />
+
+                                            <!-- Card Footer -->
+                                            <Grid Grid.Row="2">
+                                                <StackPanel>
+                                                    <TextBlock Text="CARD HOLDER"
+                                                               Foreground="#8EB8A3"
+                                                               FontSize="9"
+                                                               FontWeight="Bold" />
+                                                    <TextBlock x:Name="TxtVirtualCardHolder"
+                                                               Text="WANJIKU KAMAU"
+                                                               Foreground="White"
+                                                               FontSize="13"
+                                                               FontWeight="Bold"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <StackPanel HorizontalAlignment="Right">
+                                                    <TextBlock Text="VALID THRU"
+                                                               Foreground="#8EB8A3"
+                                                               FontSize="9"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Right" />
+                                                    <TextBlock Text="12/29"
+                                                               Foreground="{StaticResource BrandGoldSoftBrush}"
+                                                               FontFamily="{StaticResource MonoFont}"
+                                                               FontSize="13"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Right"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <!-- KPI Stats Row -->
+                                <Grid Margin="0,0,0,20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="20,16">
+                                        <StackPanel>
+                                            <TextBlock Text="TOTAL INFLOWS &amp; DEPOSITS"
+                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       FontSize="11"
+                                                       FontWeight="Bold" />
+                                            <TextBlock x:Name="TxtStatDeposits"
+                                                       Text="KES 65,400.00"
+                                                       Foreground="#2EE59D"
+                                                       FontSize="22"
+                                                       FontWeight="Bold"
+                                                       Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="20,16">
+                                        <StackPanel>
+                                            <TextBlock Text="TOTAL OUTFLOWS &amp; TRANSFERS"
+                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       FontSize="11"
+                                                       FontWeight="Bold" />
+                                            <TextBlock x:Name="TxtStatOutflows"
+                                                       Text="KES 0.00"
+                                                       Foreground="{StaticResource BrandGoldSoftBrush}"
+                                                       FontSize="22"
+                                                       FontWeight="Bold"
+                                                       Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Padding="20,16">
+                                        <StackPanel>
+                                            <TextBlock Text="RECORDED AUDIT EVENTS"
+                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       FontSize="11"
+                                                       FontWeight="Bold" />
+                                            <TextBlock x:Name="TxtStatCount"
+                                                       Text="1"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       FontSize="22"
+                                                       FontWeight="Bold"
+                                                       Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Recent Activity Card -->
+                                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                                    <StackPanel>
+                                        <Grid Margin="22,18,22,14">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="RECENT ACTIVITY"
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           FontSize="15"
+                                                           FontWeight="Bold" />
+                                                <TextBlock Text="Latest 5 account movements &amp; security events"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           FontSize="12" />
+                                            </StackPanel>
+                                            <Button Content="View Full Mini-Statement →"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center"
+                                                    Click="BtnOpenFullStatement_Click" />
+                                        </Grid>
+
+                                        <!-- Column Header -->
+                                        <Border Background="#091510"
+                                                BorderBrush="#1D3B2E"
+                                                BorderThickness="0,1,0,1"
+                                                Padding="14,9">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="155" />
+                                                    <ColumnDefinition Width="135" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="150" />
+                                                    <ColumnDefinition Width="145" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="DATE &amp; TIME" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="1" Text="REFERENCE" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="2" Text="DESCRIPTION" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="3" Text="TYPE" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="4" Text="AMOUNT" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="5" Text="BALANCE AFTER" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+
+                                        <ItemsControl x:Name="RecentActivityList"
+                                                      ItemTemplate="{StaticResource TransactionRowTemplate}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- 2. CASH DEPOSIT VIEW -->
+                            <Border x:Name="ViewDeposit"
+                                    Visibility="Collapsed"
+                                    Style="{StaticResource CardBorderStyle}"
+                                    MaxWidth="760"
+                                    HorizontalAlignment="Left"
+                                    Padding="30,26">
+                                <StackPanel>
+                                    <TextBlock Text="INSTANT ATM CASH DEPOSIT (KES)"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               FontSize="20"
+                                               FontWeight="Bold" />
+                                    <TextBlock Text="Enter a custom deposit amount or pick a quick denomination below. Funds reflect immediately."
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               FontSize="13"
+                                               Margin="0,5,0,22" />
+
+                                    <TextBlock Text="DEPOSIT AMOUNT (KES)"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <TextBox x:Name="TxtDepositAmount"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             Height="54"
+                                             FontSize="22"
+                                             PreviewTextInput="NumericAmount_PreviewTextInput"
+                                             TextChanged="TxtDepositAmount_TextChanged" />
+
+                                    <UniformGrid Columns="5" Margin="0,14,0,18">
+                                        <Button Content="KES 1,000" Tag="1000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnDepositQuick_Click" />
+                                        <Button Content="KES 2,000" Tag="2000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnDepositQuick_Click" />
+                                        <Button Content="KES 5,000" Tag="5000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnDepositQuick_Click" />
+                                        <Button Content="KES 10,000" Tag="10000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnDepositQuick_Click" />
+                                        <Button Content="KES 20,000" Tag="20000" Style="{StaticResource QuickAmountButtonStyle}" Margin="0" Click="BtnDepositQuick_Click" />
+                                    </UniformGrid>
+
+                                    <Border Background="#091510"
+                                            BorderBrush="#1F4233"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="14,11"
+                                            Margin="0,0,0,20">
+                                        <TextBlock x:Name="TxtDepositProjection"
+                                                   Text="Projected Balance: Enter an amount above to preview."
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12.5" />
+                                    </Border>
+
+                                    <Button Content="CONFIRM CASH DEPOSIT"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Height="50"
+                                            Width="300"
+                                            HorizontalAlignment="Left"
+                                            Click="BtnSubmitDeposit_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 3. CASH WITHDRAWAL VIEW -->
+                            <Border x:Name="ViewWithdraw"
+                                    Visibility="Collapsed"
+                                    Style="{StaticResource CardBorderStyle}"
+                                    MaxWidth="760"
+                                    HorizontalAlignment="Left"
+                                    Padding="30,26">
+                                <StackPanel>
+                                    <TextBlock Text="ATM CASH WITHDRAWAL (KES)"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               FontSize="20"
+                                               FontWeight="Bold" />
+                                    <TextBlock Text="Dispense Kenyan Shillings subject to commercial ATM withdrawal rules."
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               FontSize="13"
+                                               Margin="0,5,0,14" />
+
+                                    <WrapPanel Margin="0,0,0,20">
+                                        <Border Background="#1F00A86B" CornerRadius="8" Padding="10,5" Margin="0,0,8,6">
+                                            <TextBlock Text="MIN: KES 200" Foreground="#2EE59D" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                        <Border Background="#22EAB308" CornerRadius="8" Padding="10,5" Margin="0,0,8,6">
+                                            <TextBlock Text="MAX: KES 40,000" Foreground="{StaticResource BrandGoldSoftBrush}" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                        <Border Background="#1A3240" CornerRadius="8" Padding="10,5" Margin="0,0,0,6">
+                                            <TextBlock Text="MULTIPLES OF KES 100" Foreground="#88C0D0" FontSize="11" FontWeight="Bold" />
+                                        </Border>
+                                    </WrapPanel>
+
+                                    <TextBlock Text="WITHDRAWAL AMOUNT (KES)"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <TextBox x:Name="TxtWithdrawAmount"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             Height="54"
+                                             FontSize="22"
+                                             PreviewTextInput="NumericAmount_PreviewTextInput"
+                                             TextChanged="TxtWithdrawAmount_TextChanged" />
+
+                                    <UniformGrid Columns="5" Margin="0,14,0,18">
+                                        <Button Content="KES 200" Tag="200" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnWithdrawQuick_Click" />
+                                        <Button Content="KES 1,000" Tag="1000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnWithdrawQuick_Click" />
+                                        <Button Content="KES 5,000" Tag="5000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnWithdrawQuick_Click" />
+                                        <Button Content="KES 10,000" Tag="10000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnWithdrawQuick_Click" />
+                                        <Button Content="KES 40,000" Tag="40000" Style="{StaticResource QuickAmountButtonStyle}" Margin="0" Click="BtnWithdrawQuick_Click" />
+                                    </UniformGrid>
+
+                                    <Border x:Name="WithdrawPreviewBorder"
+                                            Background="#091510"
+                                            BorderBrush="#1F4233"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="14,11"
+                                            Margin="0,0,0,20">
+                                        <TextBlock x:Name="TxtWithdrawProjection"
+                                                   Text="Enter a valid withdrawal amount to check eligibility."
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12.5"
+                                                   TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <Button Content="DISPENSE CASH"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Height="50"
+                                            Width="300"
+                                            HorizontalAlignment="Left"
+                                            Click="BtnSubmitWithdraw_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4. FUNDS TRANSFER VIEW -->
+                            <Border x:Name="ViewTransfer"
+                                    Visibility="Collapsed"
+                                    Style="{StaticResource CardBorderStyle}"
+                                    MaxWidth="760"
+                                    HorizontalAlignment="Left"
+                                    Padding="30,26">
+                                <StackPanel>
+                                    <TextBlock Text="IMARA BANK INTER-ACCOUNT TRANSFER"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               FontSize="20"
+                                               FontWeight="Bold" />
+                                    <TextBlock Text="Instant atomic transfers between Imara Bank Kenya accounts with real-time recipient verification."
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               FontSize="13"
+                                               Margin="0,5,0,22" />
+
+                                    <TextBlock Text="1. RECIPIENT 12-DIGIT ACCOUNT NUMBER"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <TextBox x:Name="TxtTransferRecipientAcc"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             FontFamily="{StaticResource MonoFont}"
+                                             Height="50"
+                                             MaxLength="12"
+                                             PreviewTextInput="DigitsOnly_PreviewTextInput"
+                                             TextChanged="TxtTransferRecipientAcc_TextChanged" />
+
+                                    <Border x:Name="RecipientStatusBorder"
+                                            Background="#091510"
+                                            BorderBrush="#1F4233"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="14,10"
+                                            Margin="0,10,0,20">
+                                        <TextBlock x:Name="TxtRecipientStatus"
+                                                   Text="Enter a valid Imara Bank account number (e.g., 011094827101)."
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="12.5"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+
+                                    <TextBlock Text="2. TRANSFER AMOUNT (KES)"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <TextBox x:Name="TxtTransferAmount"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             Height="52"
+                                             FontSize="20"
+                                             PreviewTextInput="NumericAmount_PreviewTextInput"
+                                             TextChanged="TxtTransferAmount_TextChanged" />
+
+                                    <UniformGrid Columns="4" Margin="0,12,0,16">
+                                        <Button Content="KES 1,000" Tag="1000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnTransferQuick_Click" />
+                                        <Button Content="KES 2,500" Tag="2500" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnTransferQuick_Click" />
+                                        <Button Content="KES 5,000" Tag="5000" Style="{StaticResource QuickAmountButtonStyle}" Click="BtnTransferQuick_Click" />
+                                        <Button Content="KES 10,000" Tag="10000" Style="{StaticResource QuickAmountButtonStyle}" Margin="0" Click="BtnTransferQuick_Click" />
+                                    </UniformGrid>
+
+                                    <Border Background="#091510"
+                                            BorderBrush="#1F4233"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="14,11"
+                                            Margin="0,0,0,20">
+                                        <TextBlock x:Name="TxtTransferProjection"
+                                                   Text="Projected Remaining Balance: Enter an amount above to preview."
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12.5" />
+                                    </Border>
+
+                                    <Button Content="COMPLETE FUNDS TRANSFER"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Height="50"
+                                            Width="320"
+                                            HorizontalAlignment="Left"
+                                            Click="BtnExecuteTransfer_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 5. MINI-STATEMENT & AUDIT TRAIL VIEW -->
+                            <StackPanel x:Name="ViewStatement" Visibility="Collapsed">
+                                <Grid Margin="0,0,0,18">
+                                    <StackPanel>
+                                        <TextBlock Text="MINI-STATEMENT &amp; AUDIT TRAIL"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   FontSize="20"
+                                                   FontWeight="Bold" />
+                                        <TextBlock Text="Inspect deposits, withdrawals, transfers, and forensic security logs from SQLite."
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="13"
+                                                   Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <Button Content="Print Mini-Statement Receipt"
+                                            Style="{StaticResource GoldButtonStyle}"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Click="BtnPrintMiniStatement_Click" />
+                                </Grid>
+
+                                <!-- Filter Chips -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                    <RadioButton x:Name="FilterAll"
+                                                 Content="All Activity"
+                                                 GroupName="StatementFilter"
+                                                 IsChecked="True"
+                                                 Tag="ALL"
+                                                 Style="{StaticResource FilterChipRadioStyle}"
+                                                 Checked="StatementFilter_Checked" />
+                                    <RadioButton x:Name="FilterFinancial"
+                                                 Content="Financial Only"
+                                                 GroupName="StatementFilter"
+                                                 Tag="FINANCIAL"
+                                                 Style="{StaticResource FilterChipRadioStyle}"
+                                                 Checked="StatementFilter_Checked" />
+                                    <RadioButton x:Name="FilterSecurity"
+                                                 Content="Security &amp; Audit"
+                                                 GroupName="StatementFilter"
+                                                 Tag="SECURITY"
+                                                 Style="{StaticResource FilterChipRadioStyle}"
+                                                 Checked="StatementFilter_Checked" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                                    <StackPanel>
+                                        <Border Background="#091510"
+                                                BorderBrush="#1D3B2E"
+                                                BorderThickness="0,0,0,1"
+                                                CornerRadius="15,15,0,0"
+                                                Padding="14,11">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="155" />
+                                                    <ColumnDefinition Width="135" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="150" />
+                                                    <ColumnDefinition Width="145" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="DATE &amp; TIME" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="1" Text="REFERENCE" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="2" Text="DESCRIPTION" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="3" Text="TYPE" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="4" Text="AMOUNT" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                <TextBlock Grid.Column="5" Text="BALANCE AFTER" Foreground="{StaticResource TextMutedBrush}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+
+                                        <ItemsControl x:Name="StatementList"
+                                                      ItemTemplate="{StaticResource TransactionRowTemplate}" />
+
+                                        <TextBlock x:Name="TxtStatementEmpty"
+                                                   Text="No records found for this filter."
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   FontSize="13"
+                                                   Padding="22,28"
+                                                   TextAlignment="Center"
+                                                   Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- 6. SECURITY & PIN CHANGE VIEW -->
+                            <Border x:Name="ViewSecurity"
+                                    Visibility="Collapsed"
+                                    Style="{StaticResource CardBorderStyle}"
+                                    MaxWidth="640"
+                                    HorizontalAlignment="Left"
+                                    Padding="30,26">
+                                <StackPanel>
+                                    <TextBlock Text="SECURITY &amp; 4-DIGIT PIN MANAGEMENT"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               FontSize="20"
+                                               FontWeight="Bold" />
+                                    <TextBlock Text="Update your ATM PIN. PINs are salted and hashed with SHA-256 and never stored in plain text."
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               FontSize="13"
+                                               TextWrapping="Wrap"
+                                               Margin="0,5,0,18" />
+
+                                    <Border x:Name="PinStatusBorder"
+                                            CornerRadius="10"
+                                            BorderThickness="1"
+                                            Padding="14,11"
+                                            Margin="0,0,0,22"
+                                            Background="#22EAB308"
+                                            BorderBrush="#66EAB308">
+                                        <TextBlock x:Name="TxtPinSecurityStatus"
+                                                   Text="Recommendation: You are using the default demo PIN. Consider setting a custom 4-digit PIN."
+                                                   Foreground="{StaticResource BrandGoldSoftBrush}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <TextBlock Text="CURRENT 4-DIGIT PIN"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <PasswordBox x:Name="PwdCurrentPin"
+                                                 Style="{StaticResource DarkPasswordBoxStyle}"
+                                                 MaxLength="4"
+                                                 Height="50"
+                                                 PreviewTextInput="DigitsOnly_PreviewTextInput"
+                                                 Margin="0,0,0,16" />
+
+                                    <TextBlock Text="NEW 4-DIGIT PIN"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <PasswordBox x:Name="PwdNewPin"
+                                                 Style="{StaticResource DarkPasswordBoxStyle}"
+                                                 MaxLength="4"
+                                                 Height="50"
+                                                 PreviewTextInput="DigitsOnly_PreviewTextInput"
+                                                 Margin="0,0,0,16" />
+
+                                    <TextBlock Text="CONFIRM NEW 4-DIGIT PIN"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,6" />
+                                    <PasswordBox x:Name="PwdConfirmNewPin"
+                                                 Style="{StaticResource DarkPasswordBoxStyle}"
+                                                 MaxLength="4"
+                                                 Height="50"
+                                                 PreviewTextInput="DigitsOnly_PreviewTextInput"
+                                                 Margin="0,0,0,22" />
+
+                                    <Button Content="UPDATE 4-DIGIT PIN"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Height="50"
+                                            Width="280"
+                                            HorizontalAlignment="Left"
+                                            Click="BtnUpdatePin_Click" />
+                                </StackPanel>
+                            </Border>
+
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

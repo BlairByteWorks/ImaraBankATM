@@ -1,42 +1,54 @@
-# Imara Bank Kenya (IBK) - 24/7 Smart ATM Terminal
+# Imara Bank Kenya (IBK) — 24/7 Smart ATM Terminal (v2.0)
 
-A GUI-based Automated Teller Machine (ATM) simulation built with C# 12, .NET 8 Windows Forms, and SQLite. This project implements realistic Kenyan commercial banking rules, cryptographic PIN security, and dual-file data persistence.
+A modern, dark emerald & gold **24/7 Smart ATM Terminal** simulation built with **C#**, **.NET 10.0 WPF**, and **SQLite**. Redesigned in v2.0 as a sleek fintech kiosk interface implementing realistic Kenyan commercial banking rules, atomic database transactions, SHA-256 PIN security, an interactive mini-statement audit trail, and a styled in-app thermal receipt viewer.
 
-Developed as a laboratory project for **APT1030A: Fundamentals of Programming Languages** at the United States International University-Africa (USIU-Africa).
+Originally developed for **APT1030A: Fundamentals of Programming Languages** at the United States International University-Africa (USIU-Africa), and remodeled into a modular v2.0 WPF desktop application.
 
-## Features
+## What's New in v2.0
 
-* **Dual Data Persistence:** Uses a relational SQLite database (`imara_atm.db`) for accounts/transactions and the `System.IO` namespace to generate timestamped `.txt` receipt slips.
-* **Cryptographic Security:** 4-digit customer PINs are salted and hashed using `SHA256.HashData()`. Plain text PINs are never stored.
-* **Kenyan Banking Business Rules:** Enforces strict ATM withdrawal limits (Minimum KES 200, Maximum KES 40,000) and ensures cash is only dispensed in multiples of KES 100.
-* **Forensic Audit Trail:** An append-only SQLite `Transactions` table permanently records successful logins, failed PIN attempts, lockouts, inactivity sign-outs, and all financial movements.
-* **Real-Time Funds Transfer:** Validates recipient Imara Bank account numbers dynamically as the user types.
-* **Session Security:** Implements a 3-strike PIN lockout and a 60-second inactivity automated sign-out timer using a global Windows message filter (`IMessageFilter`).
-* **Responsive GUI:** Dynamically scales fonts, grid columns, and padding to prevent UI clipping in both minimized and full-screen modes.
+* **Modern Dark Emerald & Gold Kiosk UI (WPF):** Rebuilt from WinForms to DPI-crisp Windows Presentation Foundation with a custom obsidian, Imara emerald, and brushed gold theme (`Themes/ImaraDarkTheme.xaml`), vector iconography, glowing 4-digit PIN indicators, and keyboard + touch keypad entry.
+* **Overview Dashboard & Virtual Debit Card:** Displays a styled virtual Imara Bank debit card, available balance with a **Hide/Show privacy toggle**, inflow/outflow/event KPI cards, and recent account activity.
+* **Mini-Statement & Audit Trail Screen:** Filterable transaction history (`All Activity`, `Financial Only`, `Security & Audit`) powered by SQLite, complete with printable mini-statement slip export.
+* **Styled In-App Receipt Viewer:** Replaces plain popups with a realistic monospace thermal receipt modal featuring **Copy Receipt** and **Open Folder** actions while still archiving timestamped `.txt` slips in `Receipts/`.
+* **Atomic SQLite Transactions & PIN Hygiene:** Deposits, withdrawals, and inter-account transfers run inside atomic SQLite transactions, and PIN changes verify credentials directly without polluting the login audit log.
+* **Clean Modular Architecture:** Organized into `Models/`, `Data/`, `Services/`, `Themes/`, and `Views/`. Runtime database files (`imara_atm.db`) and generated receipts are excluded from version control.
+
+## Core Features
+
+* **Dual Data Persistence:** Relational SQLite database (`imara_atm.db`) created automatically on launch, plus timestamped `.txt` receipts generated via `System.IO`.
+* **Cryptographic Security:** 4-digit customer PINs are salted and hashed with `SHA256.HashData()`. Plain-text PINs are never stored.
+* **Kenyan Banking Business Rules:** Enforces ATM withdrawal limits (**Minimum KES 200**, **Maximum KES 40,000**) strictly in **multiples of KES 100**, with real-time eligibility previews as you type.
+* **Forensic Audit Trail:** Append-only SQLite `Transactions` table permanently logs logins, failed attempts, lockouts, card ejections, inactivity timeouts, PIN updates, declined requests, and all financial movements.
+* **Real-Time Funds Transfer:** Dynamically validates recipient Imara Bank account numbers as you type and prevents self-transfers or overdrafts.
+* **Session Security:** 3-strike PIN lockout and a 60-second global inactivity auto-lock countdown badge powered by WPF `InputManager.PreProcessInput`.
 
 ## Technology Stack
 
-* **Language:** C# 12
-* **Framework:** Microsoft .NET 8.0 SDK (`net8.0-windows`)
-* **GUI:** Windows Forms (WinForms)
+* **Language:** C#
+* **Framework:** Microsoft .NET 10.0 SDK (`net10.0-windows`)
+* **GUI:** WPF (Windows Presentation Foundation)
 * **Database:** SQLite (`Microsoft.Data.Sqlite`)
 
-## Installation and Setup
+## Installation & Setup
 
-1. **Prerequisites:** Ensure you have the [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed on your Windows machine.
+1. **Prerequisites:** Install the [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows.
 2. **Clone the Repository:**
-git clone https://github.com/yourusername/ImaraBankATM.git
-cd ImaraBankATM
-
+   ```powershell
+   git clone https://github.com/BlairByteWorks/ImaraBankATM.git
+   cd ImaraBankATM
+   ```
 3. **Build the Application:**
-dotnet build
-
+   ```powershell
+   dotnet build
+   ```
 4. **Run the ATM:**
-dotnet run
+   ```powershell
+   dotnet run
+   ```
 
 ## Demo Accounts
 
-Upon the first launch, if the database is empty, the system automatically seeds three Kenyan demo accounts. You can use these to test the ATM:
+On first launch, when `imara_atm.db` is empty or does not yet exist, the application automatically seeds three Kenyan demo accounts:
 
 | Account Name | Account Number | 4-Digit PIN | Opening Balance |
 | :--- | :--- | :--- | :--- |
@@ -46,8 +58,28 @@ Upon the first launch, if the database is empty, the system automatically seeds 
 
 ## Project Structure
 
-* `Program.cs`: Application entry point and Windows Forms visual configuration.
-* `MainForm.cs`: The event-driven frontend GUI layer, dynamic scaling logic, and 60-second inactivity timer.
-* `DatabaseManager.cs`: The backend data access layer handling SQLite queries, transaction validation, SHA-256 hashing, and `.txt` receipt generation.
-* `Assets/`: Directory containing the custom brand background image.
-* `Receipts/`: Auto-generated folder where the application saves printable text receipts.
+```text
+ImaraBankATM/
+├── Assets/
+│   └── background.jpg          # Custom architectural background for the lock screen
+├── Data/
+│   └── DatabaseManager.cs      # SQLite schema, seeding, atomic transactions, & queries
+├── Models/
+│   ├── AccountStats.cs         # Aggregated inflow, outflow, and event KPI model
+│   ├── BankAccount.cs          # Account model with card masking & initials helpers
+│   ├── OperationResult.cs      # Typed result wrapper for ATM actions
+│   ├── ReceiptData.cs          # Receipt slip payload model
+│   └── TransactionRecord.cs    # Audit trail record with badge & signed amount helpers
+├── Services/
+│   └── ReceiptService.cs       # Thermal-style .txt receipt & mini-statement generator
+├── Themes/
+│   └── ImaraDarkTheme.xaml     # Dark emerald & gold color palette and control templates
+├── Views/
+│   ├── ReceiptDialog.xaml      # Styled in-app thermal receipt modal
+│   └── ReceiptDialog.xaml.cs
+├── App.xaml / App.xaml.cs      # Application entry point & database initialization
+├── MainWindow.xaml / .cs       # Kiosk lock screen, dashboard, & 6 ATM service views
+└── ImaraBankATM.csproj         # .NET 10 WPF project configuration
+```
+
+*Note: `imara_atm.db` and `Receipts/` are generated at runtime inside the application output directory and ignored by `.gitignore`.*

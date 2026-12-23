@@ -480,3 +480,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Imara Bank ATM runtime data
+imara_atm.db
+*.db
+*.db-shm
+*.db-wal
+Receipts/
