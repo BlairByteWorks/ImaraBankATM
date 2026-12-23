@@ -13,12 +13,12 @@
         ShowInTaskbar="False">
 
     <Border Margin="18"
-            Background="#0D1D17"
-            BorderBrush="#255440"
+            Background="{DynamicResource DialogBgBrush}"
+            BorderBrush="{DynamicResource DialogBorderBrush}"
             BorderThickness="1.5"
             CornerRadius="18">
         <Border.Effect>
-            <DropShadowEffect Color="Black" BlurRadius="28" ShadowDepth="8" Opacity="0.65" />
+            <DropShadowEffect Color="Black" BlurRadius="28" ShadowDepth="8" Opacity="0.55" />
         </Border.Effect>
 
         <Grid Margin="22">
@@ -40,12 +40,12 @@
                 <Border Grid.Column="0"
                         Width="44" Height="44"
                         CornerRadius="22"
-                        Background="#1F00A86B"
-                        BorderBrush="#00A86B"
+                        Background="{DynamicResource EmeraldTintBrush}"
+                        BorderBrush="{DynamicResource BrandEmeraldBrush}"
                         BorderThickness="1.5"
                         Margin="0,0,14,0">
                     <Path Data="M9,16.17L4.83,12l-1.42,1.41L9,19L21,7l-1.41-1.41L9,16.17z"
-                          Fill="#05C27C"
+                          Fill="{DynamicResource BadgeCreditFgBrush}"
                           Width="20" Height="20"
                           Stretch="Uniform"
                           HorizontalAlignment="Center"
@@ -55,33 +55,33 @@
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtTitle"
                                Text="OFFICIAL RECEIPT"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                FontSize="16"
                                FontWeight="Bold" />
                     <TextBlock x:Name="TxtSubtitle"
                                Text="Transaction verified and saved locally"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                FontSize="12"
                                Margin="0,2,0,0" />
                 </StackPanel>
 
                 <Border Grid.Column="2"
-                        Background="#22EAB308"
-                        BorderBrush="#66EAB308"
+                        Background="{DynamicResource GoldTintBrush}"
+                        BorderBrush="{DynamicResource GoldTintBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="10,5"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="TxtRefBadge"
                                Text="IBK0000"
-                               Foreground="{StaticResource BrandGoldSoftBrush}"
+                               Foreground="{DynamicResource BrandGoldSoftBrush}"
                                FontFamily="{StaticResource MonoFont}"
                                FontSize="11.5"
                                FontWeight="Bold" />
                 </Border>
             </Grid>
 
-            <!-- Thermal Paper Receipt Card -->
+            <!-- Thermal Paper Receipt Card (intentionally paper-toned in both themes) -->
             <Border Grid.Row="1"
                     Background="#F8F7F2"
                     BorderBrush="#D5D2C7"
@@ -106,15 +106,15 @@
 
             <!-- Saved Path Caption -->
             <Border Grid.Row="2"
-                    Background="#091510"
-                    BorderBrush="#1D3B2E"
+                    Background="{DynamicResource BgInputBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="12,8"
                     Margin="0,12,0,16">
                 <TextBlock x:Name="TxtFilePath"
                            Text="Saved to: -"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="11"
                            TextTrimming="CharacterEllipsis" />

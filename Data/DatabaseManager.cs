@@ -57,6 +57,11 @@ public static class DatabaseManager
                 BalanceAfter REAL NOT NULL,
                 Timestamp TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS AppSettings (
+                Key TEXT PRIMARY KEY,
+                Value TEXT NOT NULL
+            );
         ";
         cmd.ExecuteNonQuery();
 
@@ -484,6 +489,30 @@ public static class DatabaseManager
     {
         using var conn = OpenConnection();
         InsertTransaction(conn, null, accountOrTerminal, eventType, 0m, 0m);
+    }
+
+    public static string GetSetting(string key, string defaultValue = "")
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Value FROM AppSettings WHERE Key = $k;";
+        cmd.Parameters.AddWithValue("$k", key);
+        var result = cmd.ExecuteScalar();
+        return result is string value ? value : defaultValue;
+    }
+
+    public static void SetSetting(string key, string value)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            INSERT INTO AppSettings (Key, Value)
+            VALUES ($k, $v)
+            ON CONFLICT(Key) DO UPDATE SET Value = $v;
+        ";
+        cmd.Parameters.AddWithValue("$k", key);
+        cmd.Parameters.AddWithValue("$v", value);
+        cmd.ExecuteNonQuery();
     }
 
     private static bool VerifyAccountPin(SqliteConnection conn, string accountNumber, string pin)

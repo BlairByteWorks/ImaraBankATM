@@ -6,7 +6,7 @@ Originally developed for **APT1030A: Fundamentals of Programming Languages** at 
 
 ## What's New in v2.0
 
-* **Modern Dark Emerald & Gold Kiosk UI (WPF):** Rebuilt from WinForms to DPI-crisp Windows Presentation Foundation with a custom obsidian, Imara emerald, and brushed gold theme (`Themes/ImaraDarkTheme.xaml`), vector iconography, glowing 4-digit PIN indicators, and keyboard + touch keypad entry.
+* **Live Light & Dark Themes (WPF):** Switch instantaneously between the **Dark Emerald & Gold** kiosk theme and the **Crisp Light Private-Bank** theme using the Sun/Moon toggle button on both the lock screen and authenticated header bar. Theme preference is persisted in SQLite (`AppSettings`).
 * **Overview Dashboard & Virtual Debit Card:** Displays a styled virtual Imara Bank debit card, available balance with a **Hide/Show privacy toggle**, inflow/outflow/event KPI cards, and recent account activity.
 * **Mini-Statement & Audit Trail Screen:** Filterable transaction history (`All Activity`, `Financial Only`, `Security & Audit`) powered by SQLite, complete with printable mini-statement slip export.
 * **Styled In-App Receipt Viewer:** Replaces plain popups with a realistic monospace thermal receipt modal featuring **Copy Receipt** and **Open Folder** actions while still archiving timestamped `.txt` slips in `Receipts/`.
@@ -71,9 +71,12 @@ ImaraBankATM/
 │   ├── ReceiptData.cs          # Receipt slip payload model
 │   └── TransactionRecord.cs    # Audit trail record with badge & signed amount helpers
 ├── Services/
-│   └── ReceiptService.cs       # Thermal-style .txt receipt & mini-statement generator
+│   ├── ReceiptService.cs       # Thermal-style .txt receipt & mini-statement generator
+│   └── ThemeManager.cs         # Live Dark / Light theme switching & persistence
 ├── Themes/
-│   └── ImaraDarkTheme.xaml     # Dark emerald & gold color palette and control templates
+│   ├── DarkColors.xaml         # Dark Emerald & Gold palette dictionary
+│   ├── LightColors.xaml        # Crisp Light Private-Bank palette dictionary
+│   └── ImaraStyles.xaml        # Shared DynamicResource styles & control templates
 ├── Views/
 │   ├── ReceiptDialog.xaml      # Styled in-app thermal receipt modal
 │   └── ReceiptDialog.xaml.cs

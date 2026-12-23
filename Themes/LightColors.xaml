@@ -1,0 +1,111 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Crisp Light Private-Bank Surfaces -->
+    <SolidColorBrush x:Key="BgCanvasBrush" Color="#F1F6F3" />
+    <SolidColorBrush x:Key="BgSidebarBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BgCardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BgCardElevatedBrush" Color="#EAF3EE" />
+    <SolidColorBrush x:Key="BgInputBrush" Color="#F7FBF9" />
+    <SolidColorBrush x:Key="BgRowBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BgRowHeaderBrush" Color="#EEF5F1" />
+    <SolidColorBrush x:Key="DialogBgBrush" Color="#FFFFFF" />
+
+    <!-- Hero Lock Screen -->
+    <LinearGradientBrush x:Key="HeroScrimBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#DCF0F6F2" Offset="0" />
+        <GradientStop Color="#D2E3EFE9" Offset="0.55" />
+        <GradientStop Color="#E6F2F7F4" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="HeroCardBgBrush" Color="#F7FFFFFF" />
+    <SolidColorBrush x:Key="HeroCardBorderBrush" Color="#C0D8CC" />
+    <LinearGradientBrush x:Key="HeroLeftPaneBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#E6F3EC" Offset="0" />
+        <GradientStop Color="#F5FAF7" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="HeroGlowEmeraldBrush">
+        <GradientStop Color="#18008F5B" Offset="0" />
+        <GradientStop Color="#00008F5B" Offset="1" />
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="HeroGlowGoldBrush">
+        <GradientStop Color="#1AD49B08" Offset="0" />
+        <GradientStop Color="#00D49B08" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- Borders -->
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#D2E2D9" />
+    <SolidColorBrush x:Key="BorderRowBrush" Color="#E2ECE7" />
+    <SolidColorBrush x:Key="BorderInputBrush" Color="#BDD3C7" />
+    <SolidColorBrush x:Key="BorderInputHoverBrush" Color="#7FB29A" />
+    <SolidColorBrush x:Key="DialogBorderBrush" Color="#BDD3C7" />
+
+    <!-- Brand & Buttons -->
+    <SolidColorBrush x:Key="BrandEmeraldBrush" Color="#007F52" />
+    <SolidColorBrush x:Key="BrandEmeraldHoverBrush" Color="#009661" />
+    <SolidColorBrush x:Key="BrandEmeraldPressedBrush" Color="#006642" />
+    <SolidColorBrush x:Key="PrimaryBtnTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BrandGoldBrush" Color="#D99B08" />
+    <SolidColorBrush x:Key="BrandGoldHoverBrush" Color="#EAB308" />
+    <SolidColorBrush x:Key="BrandGoldPressedBrush" Color="#B88204" />
+    <SolidColorBrush x:Key="BrandGoldSoftBrush" Color="#A67402" />
+    <SolidColorBrush x:Key="GoldBtnTextBrush" Color="#181202" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#D13438" />
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#E0464A" />
+    <SolidColorBrush x:Key="DangerPressedBrush" Color="#B2272B" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0E241A" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3B584B" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#607C70" />
+
+    <!-- Interactive Surfaces -->
+    <SolidColorBrush x:Key="SecondaryHoverBgBrush" Color="#DCEBE3" />
+    <SolidColorBrush x:Key="NavHoverBgBrush" Color="#EDF5F0" />
+    <SolidColorBrush x:Key="NavActiveBgBrush" Color="#DFF0E7" />
+    <SolidColorBrush x:Key="NavActiveIconBrush" Color="#007F52" />
+    <SolidColorBrush x:Key="KeypadBgBrush" Color="#F3F8F5" />
+    <SolidColorBrush x:Key="KeypadHoverBgBrush" Color="#E1EFE8" />
+    <SolidColorBrush x:Key="KeypadPressedBgBrush" Color="#D2E5DB" />
+    <SolidColorBrush x:Key="KeypadBorderBrush" Color="#C3D8CD" />
+    <SolidColorBrush x:Key="KeypadClearBgBrush" Color="#FCEBEC" />
+    <SolidColorBrush x:Key="KeypadClearHoverBgBrush" Color="#F8D7DA" />
+    <SolidColorBrush x:Key="KeypadClearPressedBgBrush" Color="#F2C2C6" />
+    <SolidColorBrush x:Key="KeypadClearFgBrush" Color="#B42329" />
+    <SolidColorBrush x:Key="KeypadClearBorderBrush" Color="#E6B4B8" />
+    <SolidColorBrush x:Key="QuickAmtBorderBrush" Color="#B8D2C4" />
+    <SolidColorBrush x:Key="QuickAmtHoverBgBrush" Color="#D9ECE2" />
+    <SolidColorBrush x:Key="QuickAmtPressedBgBrush" Color="#C6E2D4" />
+    <SolidColorBrush x:Key="QuickAmtFgBrush" Color="#006B45" />
+
+    <!-- Status, Badges & PIN Dots -->
+    <SolidColorBrush x:Key="EmeraldTintBrush" Color="#1A007F52" />
+    <SolidColorBrush x:Key="GoldTintBrush" Color="#24D99B08" />
+    <SolidColorBrush x:Key="GoldTintBorderBrush" Color="#66C48C04" />
+    <SolidColorBrush x:Key="PinDotIdleBgBrush" Color="#F4F9F6" />
+    <SolidColorBrush x:Key="PinDotIdleBorderBrush" Color="#BDD3C7" />
+    <SolidColorBrush x:Key="PinDotActiveBgBrush" Color="#DCF0E6" />
+    <SolidColorBrush x:Key="PinDotActiveBorderBrush" Color="#007F52" />
+    <SolidColorBrush x:Key="BadgeDefaultBgBrush" Color="#E7F0EC" />
+    <SolidColorBrush x:Key="BadgeCreditBgBrush" Color="#DCF5E9" />
+    <SolidColorBrush x:Key="BadgeCreditFgBrush" Color="#04784B" />
+    <SolidColorBrush x:Key="BadgeDebitBgBrush" Color="#FEF3D6" />
+    <SolidColorBrush x:Key="BadgeDebitFgBrush" Color="#9E6B00" />
+    <SolidColorBrush x:Key="BadgeDebitAmountBrush" Color="#C42B30" />
+    <SolidColorBrush x:Key="BadgeDeclinedBgBrush" Color="#FDE4E5" />
+    <SolidColorBrush x:Key="BadgeDeclinedFgBrush" Color="#B42329" />
+    <SolidColorBrush x:Key="BadgeSecurityBgBrush" Color="#E2EFF5" />
+    <SolidColorBrush x:Key="BadgeSecurityFgBrush" Color="#1D6380" />
+    <SolidColorBrush x:Key="ToastSuccessBgBrush" Color="#E1F6EC" />
+    <SolidColorBrush x:Key="ToastSuccessBorderBrush" Color="#008C5A" />
+    <SolidColorBrush x:Key="ToastSuccessTextBrush" Color="#056B45" />
+    <SolidColorBrush x:Key="ToastWarningBgBrush" Color="#FEF5DB" />
+    <SolidColorBrush x:Key="ToastWarningBorderBrush" Color="#C98E04" />
+    <SolidColorBrush x:Key="ToastWarningTextBrush" Color="#8C6100" />
+    <SolidColorBrush x:Key="ToastDangerBgBrush" Color="#FDE7E8" />
+    <SolidColorBrush x:Key="ToastDangerBorderBrush" Color="#D13438" />
+    <SolidColorBrush x:Key="ToastDangerTextBrush" Color="#A62024" />
+    <SolidColorBrush x:Key="ToastNeutralBgBrush" Color="#EEF5F1" />
+    <SolidColorBrush x:Key="ToastNeutralBorderBrush" Color="#C7DBD0" />
+    <SolidColorBrush x:Key="ToastNeutralTextBrush" Color="#3B584B" />
+
+</ResourceDictionary>

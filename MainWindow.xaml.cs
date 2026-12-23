@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ImaraBankATM.Data;
 using ImaraBankATM.Models;
+using ImaraBankATM.Services;
 using ImaraBankATM.Views;
 
 namespace ImaraBankATM;
@@ -21,6 +22,12 @@ public partial class MainWindow : Window
     private static readonly Regex DigitsOnlyRegex = new("^[0-9]+$");
     private static readonly Regex AmountInputRegex = new("^[0-9.]+$");
 
+    private static readonly Geometry SunIconGeometry = Geometry.Parse(
+        "M6.76,4.84L4.96,3.05L3.55,4.46L5.34,6.25L6.76,4.84z M4,10.5H1v2h3V10.5z M13,0.55h-2V3.5h2V0.55z M20.45,4.46l-1.41,-1.41l-1.79,1.79l1.41,1.41L20.45,4.46z M17.24,18.16l1.79,1.8l1.41,-1.41l-1.8,-1.79L17.24,18.16z M20,10.5v2h3v-2H20z M12,5.5c-3.31,0 -6,2.69 -6,6s2.69,6 6,6s6,-2.69 6,-6S15.31,5.5 12,5.5z M11,22.45h2V19.5h-2V22.45z M3.55,18.54l1.41,1.41l1.79,-1.8l-1.41,-1.41L3.55,18.54z");
+
+    private static readonly Geometry MoonIconGeometry = Geometry.Parse(
+        "M9.37,5.51C9.19,6.15 9.1,6.82 9.1,7.5c0,4.08 3.32,7.4 7.4,7.4c0.68,0 1.35,-0.09 1.99,-0.27C17.45,17.19 14.93,19 12,19c-3.86,0 -7,-3.14 -7,-7C5,9.07 6.81,6.55 9.37,5.51z M12,3c-4.97,0 -9,4.03 -9,9s4.03,9 9,9s9,-4.03 9,-9c0,-0.46 -0.04,-0.92 -0.1,-1.36c-0.98,1.37 -2.58,2.26 -4.4,2.26c-2.98,0 -5.4,-2.42 -5.4,-5.4c0,-1.81 0.89,-3.42 2.26,-4.4C12.92,3.04 12.46,3 12,3z");
+
     private BankAccount? _currentAccount;
     private string _enteredPin = string.Empty;
     private int _failedPinAttempts;
@@ -29,30 +36,15 @@ public partial class MainWindow : Window
     private string _activeStatementFilter = "ALL";
     private ReceiptDialog? _activeReceiptDialog;
 
+    private string _currentPinFeedbackMessage = "Ready for PIN entry. Maximum 3 attempts before lockout.";
+    private ToastLevel _currentPinFeedbackLevel = ToastLevel.Neutral;
+    private string _currentToastTitle = string.Empty;
+    private string _currentToastMessage = string.Empty;
+    private ToastLevel _currentToastLevel = ToastLevel.Neutral;
+
     private readonly DispatcherTimer _inactivityTimer;
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _toastTimer;
-
-    private static readonly SolidColorBrush BrushDotIdleBg = new(Color.FromRgb(9, 21, 16));
-    private static readonly SolidColorBrush BrushDotIdleBorder = new(Color.FromRgb(38, 75, 59));
-    private static readonly SolidColorBrush BrushDotActiveBg = new(Color.FromRgb(22, 60, 44));
-    private static readonly SolidColorBrush BrushDotActiveBorder = new(Color.FromRgb(234, 179, 8));
-
-    private static readonly SolidColorBrush BrushSuccessBg = new(Color.FromArgb(34, 0, 168, 107));
-    private static readonly SolidColorBrush BrushSuccessBorder = new(Color.FromRgb(0, 168, 107));
-    private static readonly SolidColorBrush BrushSuccessText = new(Color.FromRgb(46, 229, 157));
-
-    private static readonly SolidColorBrush BrushWarningBg = new(Color.FromArgb(34, 234, 179, 8));
-    private static readonly SolidColorBrush BrushWarningBorder = new(Color.FromRgb(234, 179, 8));
-    private static readonly SolidColorBrush BrushWarningText = new(Color.FromRgb(245, 199, 76));
-
-    private static readonly SolidColorBrush BrushDangerBg = new(Color.FromArgb(38, 229, 72, 77));
-    private static readonly SolidColorBrush BrushDangerBorder = new(Color.FromRgb(229, 72, 77));
-    private static readonly SolidColorBrush BrushDangerText = new(Color.FromRgb(255, 133, 137));
-
-    private static readonly SolidColorBrush BrushNeutralBg = new(Color.FromRgb(10, 25, 19));
-    private static readonly SolidColorBrush BrushNeutralBorder = new(Color.FromRgb(29, 59, 46));
-    private static readonly SolidColorBrush BrushNeutralText = new(Color.FromRgb(155, 181, 168));
 
     public MainWindow()
     {
@@ -76,18 +68,62 @@ public partial class MainWindow : Window
         _clockTimer.Start();
     }
 
+    private Brush Res(string key) => (Brush)FindResource(key);
+
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         InputManager.Current.PreProcessInput += OnGlobalPreProcessInput;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        UpdateThemeToggleButtons(ThemeManager.CurrentTheme);
         UpdatePinDots();
+        ApplyPinFeedbackStyle();
     }
 
     private void Window_Closed(object sender, EventArgs e)
     {
         InputManager.Current.PreProcessInput -= OnGlobalPreProcessInput;
+        ThemeManager.ThemeChanged -= OnThemeChanged;
         _inactivityTimer.Stop();
         _clockTimer.Stop();
         _toastTimer.Stop();
+    }
+
+    // =========================================================================
+    // THEME SWITCHING
+    // =========================================================================
+    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.ToggleTheme();
+    }
+
+    private void OnThemeChanged(AppTheme theme)
+    {
+        UpdateThemeToggleButtons(theme);
+        UpdatePinDots();
+        ApplyPinFeedbackStyle();
+        UpdateIdleBadgeUi();
+        RefreshSecurityBanner();
+        if (ToastBanner.Visibility == Visibility.Visible)
+        {
+            ApplyToastStyle(_currentToastLevel);
+        }
+        UpdateDepositProjection();
+        UpdateWithdrawProjection();
+        UpdateTransferRecipientStatus();
+        UpdateTransferProjection();
+    }
+
+    private void UpdateThemeToggleButtons(AppTheme theme)
+    {
+        bool isDark = theme == AppTheme.Dark;
+        var icon = isDark ? SunIconGeometry : MoonIconGeometry;
+        string label = isDark ? "Light Mode" : "Dark Mode";
+
+        HeroThemeIcon.Data = icon;
+        TxtHeroThemeLabel.Text = label;
+
+        HeaderThemeIcon.Data = icon;
+        TxtHeaderThemeLabel.Text = label;
     }
 
     private void LoadBackgroundImage()
@@ -113,7 +149,7 @@ public partial class MainWindow : Window
             }
             catch
             {
-                // Keep dark emerald gradient if image cannot be decoded
+                // Keep themed gradient scrim if image cannot be decoded
             }
         }
     }
@@ -177,21 +213,21 @@ public partial class MainWindow : Window
         TxtIdleCountdown.Text = $"AUTO-LOCK {_remainingIdleSeconds}s";
         if (_remainingIdleSeconds <= 10)
         {
-            IdleBadgeBorder.Background = BrushDangerBg;
-            IdleBadgeBorder.BorderBrush = BrushDangerBorder;
-            TxtIdleCountdown.Foreground = BrushDangerText;
+            IdleBadgeBorder.Background = Res("ToastDangerBgBrush");
+            IdleBadgeBorder.BorderBrush = Res("ToastDangerBorderBrush");
+            TxtIdleCountdown.Foreground = Res("ToastDangerTextBrush");
         }
         else if (_remainingIdleSeconds <= 20)
         {
-            IdleBadgeBorder.Background = BrushWarningBg;
-            IdleBadgeBorder.BorderBrush = BrushWarningBorder;
-            TxtIdleCountdown.Foreground = BrushWarningText;
+            IdleBadgeBorder.Background = Res("ToastWarningBgBrush");
+            IdleBadgeBorder.BorderBrush = Res("ToastWarningBorderBrush");
+            TxtIdleCountdown.Foreground = Res("ToastWarningTextBrush");
         }
         else
         {
-            IdleBadgeBorder.Background = BrushSuccessBg;
-            IdleBadgeBorder.BorderBrush = BrushSuccessBorder;
-            TxtIdleCountdown.Foreground = BrushSuccessText;
+            IdleBadgeBorder.Background = Res("ToastSuccessBgBrush");
+            IdleBadgeBorder.BorderBrush = Res("ToastSuccessBorderBrush");
+            TxtIdleCountdown.Foreground = Res("ToastSuccessTextBrush");
         }
     }
 
@@ -268,41 +304,34 @@ public partial class MainWindow : Window
         Border[] boxes = { PinDot0, PinDot1, PinDot2, PinDot3 };
         TextBlock[] texts = { PinDotText0, PinDotText1, PinDotText2, PinDotText3 };
 
+        var idleBg = Res("PinDotIdleBgBrush");
+        var idleBorder = Res("PinDotIdleBorderBrush");
+        var activeBg = Res("PinDotActiveBgBrush");
+        var activeBorder = Res("PinDotActiveBorderBrush");
+
         for (int i = 0; i < 4; i++)
         {
             bool filled = i < _enteredPin.Length;
-            boxes[i].Background = filled ? BrushDotActiveBg : BrushDotIdleBg;
-            boxes[i].BorderBrush = filled ? BrushDotActiveBorder : BrushDotIdleBorder;
+            boxes[i].Background = filled ? activeBg : idleBg;
+            boxes[i].BorderBrush = filled ? activeBorder : idleBorder;
             texts[i].Text = filled ? "●" : string.Empty;
         }
     }
 
     private void SetPinFeedback(string message, ToastLevel level)
     {
-        TxtPinFeedback.Text = message;
-        switch (level)
-        {
-            case ToastLevel.Danger:
-                PinFeedbackBorder.Background = BrushDangerBg;
-                PinFeedbackBorder.BorderBrush = BrushDangerBorder;
-                TxtPinFeedback.Foreground = BrushDangerText;
-                break;
-            case ToastLevel.Warning:
-                PinFeedbackBorder.Background = BrushWarningBg;
-                PinFeedbackBorder.BorderBrush = BrushWarningBorder;
-                TxtPinFeedback.Foreground = BrushWarningText;
-                break;
-            case ToastLevel.Success:
-                PinFeedbackBorder.Background = BrushSuccessBg;
-                PinFeedbackBorder.BorderBrush = BrushSuccessBorder;
-                TxtPinFeedback.Foreground = BrushSuccessText;
-                break;
-            default:
-                PinFeedbackBorder.Background = BrushNeutralBg;
-                PinFeedbackBorder.BorderBrush = BrushNeutralBorder;
-                TxtPinFeedback.Foreground = BrushNeutralText;
-                break;
-        }
+        _currentPinFeedbackMessage = message;
+        _currentPinFeedbackLevel = level;
+        ApplyPinFeedbackStyle();
+    }
+
+    private void ApplyPinFeedbackStyle()
+    {
+        TxtPinFeedback.Text = _currentPinFeedbackMessage;
+        var (bg, border, text) = GetToastBrushes(_currentPinFeedbackLevel);
+        PinFeedbackBorder.Background = bg;
+        PinFeedbackBorder.BorderBrush = border;
+        TxtPinFeedback.Foreground = text;
     }
 
     private void ValidatePinAndLogin()
@@ -462,16 +491,16 @@ public partial class MainWindow : Window
         if (_currentAccount == null) return;
         if (_currentAccount.IsDefaultPin)
         {
-            PinStatusBorder.Background = BrushWarningBg;
-            PinStatusBorder.BorderBrush = BrushWarningBorder;
-            TxtPinSecurityStatus.Foreground = BrushWarningText;
+            PinStatusBorder.Background = Res("ToastWarningBgBrush");
+            PinStatusBorder.BorderBrush = Res("ToastWarningBorderBrush");
+            TxtPinSecurityStatus.Foreground = Res("ToastWarningTextBrush");
             TxtPinSecurityStatus.Text = "Recommendation: You are currently using a default demo PIN. Set a custom 4-digit PIN below for stronger security.";
         }
         else
         {
-            PinStatusBorder.Background = BrushSuccessBg;
-            PinStatusBorder.BorderBrush = BrushSuccessBorder;
-            TxtPinSecurityStatus.Foreground = BrushSuccessText;
+            PinStatusBorder.Background = Res("ToastSuccessBgBrush");
+            PinStatusBorder.BorderBrush = Res("ToastSuccessBorderBrush");
+            TxtPinSecurityStatus.Foreground = Res("ToastSuccessTextBrush");
             TxtPinSecurityStatus.Text = "Secured: Your account is protected by a custom SHA-256 hashed 4-digit PIN.";
         }
     }
@@ -482,15 +511,8 @@ public partial class MainWindow : Window
         UpdateBalancePrivacyDisplay();
     }
 
-    private void BtnQuickWithdrawNav_Click(object sender, RoutedEventArgs e)
-    {
-        NavWithdraw.IsChecked = true;
-    }
-
-    private void BtnOpenFullStatement_Click(object sender, RoutedEventArgs e)
-    {
-        NavStatement.IsChecked = true;
-    }
+    private void BtnQuickWithdrawNav_Click(object sender, RoutedEventArgs e) => NavWithdraw.IsChecked = true;
+    private void BtnOpenFullStatement_Click(object sender, RoutedEventArgs e) => NavStatement.IsChecked = true;
 
     private void BtnPrintBalanceReceipt_Click(object sender, RoutedEventArgs e)
     {
@@ -524,38 +546,34 @@ public partial class MainWindow : Window
     // =========================================================================
     private enum ToastLevel { Neutral, Success, Warning, Danger }
 
+    private (Brush bg, Brush border, Brush text) GetToastBrushes(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => (Res("ToastSuccessBgBrush"), Res("ToastSuccessBorderBrush"), Res("ToastSuccessTextBrush")),
+        ToastLevel.Warning => (Res("ToastWarningBgBrush"), Res("ToastWarningBorderBrush"), Res("ToastWarningTextBrush")),
+        ToastLevel.Danger => (Res("ToastDangerBgBrush"), Res("ToastDangerBorderBrush"), Res("ToastDangerTextBrush")),
+        _ => (Res("ToastNeutralBgBrush"), Res("ToastNeutralBorderBrush"), Res("ToastNeutralTextBrush"))
+    };
+
     private void ShowToast(string title, string message, ToastLevel level)
     {
-        TxtToastTitle.Text = title;
-        TxtToastMessage.Text = message;
-
-        switch (level)
-        {
-            case ToastLevel.Success:
-                ToastBanner.Background = BrushSuccessBg;
-                ToastBanner.BorderBrush = BrushSuccessBorder;
-                TxtToastTitle.Foreground = BrushSuccessText;
-                break;
-            case ToastLevel.Warning:
-                ToastBanner.Background = BrushWarningBg;
-                ToastBanner.BorderBrush = BrushWarningBorder;
-                TxtToastTitle.Foreground = BrushWarningText;
-                break;
-            case ToastLevel.Danger:
-                ToastBanner.Background = BrushDangerBg;
-                ToastBanner.BorderBrush = BrushDangerBorder;
-                TxtToastTitle.Foreground = BrushDangerText;
-                break;
-            default:
-                ToastBanner.Background = BrushNeutralBg;
-                ToastBanner.BorderBrush = BrushNeutralBorder;
-                TxtToastTitle.Foreground = BrushNeutralText;
-                break;
-        }
+        _currentToastTitle = title;
+        _currentToastMessage = message;
+        _currentToastLevel = level;
+        ApplyToastStyle(level);
 
         ToastBanner.Visibility = Visibility.Visible;
         _toastTimer.Stop();
         _toastTimer.Start();
+    }
+
+    private void ApplyToastStyle(ToastLevel level)
+    {
+        TxtToastTitle.Text = _currentToastTitle;
+        TxtToastMessage.Text = _currentToastMessage;
+        var (bg, border, text) = GetToastBrushes(level);
+        ToastBanner.Background = bg;
+        ToastBanner.BorderBrush = border;
+        TxtToastTitle.Foreground = text;
     }
 
     private void BtnDismissToast_Click(object sender, RoutedEventArgs e)
@@ -604,18 +622,20 @@ public partial class MainWindow : Window
             TxtDepositAmount.Text = val;
     }
 
-    private void TxtDepositAmount_TextChanged(object sender, TextChangedEventArgs e)
+    private void TxtDepositAmount_TextChanged(object sender, TextChangedEventArgs e) => UpdateDepositProjection();
+
+    private void UpdateDepositProjection()
     {
         if (_currentAccount == null) return;
         if (decimal.TryParse(TxtDepositAmount.Text.Trim(), out decimal amt) && amt > 0)
         {
             TxtDepositProjection.Text = $"Projected Balance: KES {_currentAccount.Balance + amt:N2}  (+KES {amt:N2})";
-            TxtDepositProjection.Foreground = BrushSuccessText;
+            TxtDepositProjection.Foreground = Res("ToastSuccessTextBrush");
         }
         else
         {
             TxtDepositProjection.Text = "Projected Balance: Enter an amount above to preview.";
-            TxtDepositProjection.Foreground = BrushNeutralText;
+            TxtDepositProjection.Foreground = Res("ToastNeutralTextBrush");
         }
     }
 
@@ -651,48 +671,50 @@ public partial class MainWindow : Window
             TxtWithdrawAmount.Text = val;
     }
 
-    private void TxtWithdrawAmount_TextChanged(object sender, TextChangedEventArgs e)
+    private void TxtWithdrawAmount_TextChanged(object sender, TextChangedEventArgs e) => UpdateWithdrawProjection();
+
+    private void UpdateWithdrawProjection()
     {
         if (_currentAccount == null) return;
         string raw = TxtWithdrawAmount.Text.Trim();
 
         if (!decimal.TryParse(raw, out decimal amt) || amt <= 0)
         {
-            WithdrawPreviewBorder.BorderBrush = BrushNeutralBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastNeutralBorderBrush");
             TxtWithdrawProjection.Text = "Enter a valid withdrawal amount to check eligibility.";
-            TxtWithdrawProjection.Foreground = BrushNeutralText;
+            TxtWithdrawProjection.Foreground = Res("ToastNeutralTextBrush");
             return;
         }
 
         if (amt < 200)
         {
-            WithdrawPreviewBorder.BorderBrush = BrushDangerBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastDangerBorderBrush");
             TxtWithdrawProjection.Text = "Minimum ATM withdrawal is KES 200.00.";
-            TxtWithdrawProjection.Foreground = BrushDangerText;
+            TxtWithdrawProjection.Foreground = Res("ToastDangerTextBrush");
         }
         else if (amt > 40000)
         {
-            WithdrawPreviewBorder.BorderBrush = BrushDangerBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastDangerBorderBrush");
             TxtWithdrawProjection.Text = "Maximum ATM withdrawal is KES 40,000.00 per transaction.";
-            TxtWithdrawProjection.Foreground = BrushDangerText;
+            TxtWithdrawProjection.Foreground = Res("ToastDangerTextBrush");
         }
         else if (amt % 100 != 0)
         {
-            WithdrawPreviewBorder.BorderBrush = BrushDangerBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastDangerBorderBrush");
             TxtWithdrawProjection.Text = "Amount must be in multiples of KES 100 (e.g., 200, 500, 1,000).";
-            TxtWithdrawProjection.Foreground = BrushDangerText;
+            TxtWithdrawProjection.Foreground = Res("ToastDangerTextBrush");
         }
         else if (amt > _currentAccount.Balance)
         {
-            WithdrawPreviewBorder.BorderBrush = BrushDangerBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastDangerBorderBrush");
             TxtWithdrawProjection.Text = $"Insufficient funds. Available balance: KES {_currentAccount.Balance:N2}.";
-            TxtWithdrawProjection.Foreground = BrushDangerText;
+            TxtWithdrawProjection.Foreground = Res("ToastDangerTextBrush");
         }
         else
         {
-            WithdrawPreviewBorder.BorderBrush = BrushSuccessBorder;
+            WithdrawPreviewBorder.BorderBrush = Res("ToastSuccessBorderBrush");
             TxtWithdrawProjection.Text = $"Eligible · Projected Remaining Balance: KES {_currentAccount.Balance - amt:N2}";
-            TxtWithdrawProjection.Foreground = BrushSuccessText;
+            TxtWithdrawProjection.Foreground = Res("ToastSuccessTextBrush");
         }
     }
 
@@ -729,25 +751,27 @@ public partial class MainWindow : Window
             TxtTransferAmount.Text = val;
     }
 
-    private void TxtTransferRecipientAcc_TextChanged(object sender, TextChangedEventArgs e)
+    private void TxtTransferRecipientAcc_TextChanged(object sender, TextChangedEventArgs e) => UpdateTransferRecipientStatus();
+
+    private void UpdateTransferRecipientStatus()
     {
         if (_currentAccount == null) return;
         string accNo = TxtTransferRecipientAcc.Text.Trim();
 
         if (string.IsNullOrEmpty(accNo))
         {
-            RecipientStatusBorder.Background = BrushNeutralBg;
-            RecipientStatusBorder.BorderBrush = BrushNeutralBorder;
-            TxtRecipientStatus.Foreground = BrushNeutralText;
+            RecipientStatusBorder.Background = Res("ToastNeutralBgBrush");
+            RecipientStatusBorder.BorderBrush = Res("ToastNeutralBorderBrush");
+            TxtRecipientStatus.Foreground = Res("ToastNeutralTextBrush");
             TxtRecipientStatus.Text = "Enter a valid Imara Bank account number (e.g., 011094827101).";
             return;
         }
 
         if (accNo == _currentAccount.AccountNumber)
         {
-            RecipientStatusBorder.Background = BrushWarningBg;
-            RecipientStatusBorder.BorderBrush = BrushWarningBorder;
-            TxtRecipientStatus.Foreground = BrushWarningText;
+            RecipientStatusBorder.Background = Res("ToastWarningBgBrush");
+            RecipientStatusBorder.BorderBrush = Res("ToastWarningBorderBrush");
+            TxtRecipientStatus.Foreground = Res("ToastWarningTextBrush");
             TxtRecipientStatus.Text = "You cannot transfer funds to your own account.";
             return;
         }
@@ -755,21 +779,23 @@ public partial class MainWindow : Window
         var target = DatabaseManager.GetAccount(accNo);
         if (target != null)
         {
-            RecipientStatusBorder.Background = BrushSuccessBg;
-            RecipientStatusBorder.BorderBrush = BrushSuccessBorder;
-            TxtRecipientStatus.Foreground = BrushSuccessText;
+            RecipientStatusBorder.Background = Res("ToastSuccessBgBrush");
+            RecipientStatusBorder.BorderBrush = Res("ToastSuccessBorderBrush");
+            TxtRecipientStatus.Foreground = Res("ToastSuccessTextBrush");
             TxtRecipientStatus.Text = $"✓ Verified Recipient: {target.FullName}  (A/C {target.AccountNumber})";
         }
         else
         {
-            RecipientStatusBorder.Background = BrushDangerBg;
-            RecipientStatusBorder.BorderBrush = BrushDangerBorder;
-            TxtRecipientStatus.Foreground = BrushDangerText;
+            RecipientStatusBorder.Background = Res("ToastDangerBgBrush");
+            RecipientStatusBorder.BorderBrush = Res("ToastDangerBorderBrush");
+            TxtRecipientStatus.Foreground = Res("ToastDangerTextBrush");
             TxtRecipientStatus.Text = "No matching Imara Bank account found for that number.";
         }
     }
 
-    private void TxtTransferAmount_TextChanged(object sender, TextChangedEventArgs e)
+    private void TxtTransferAmount_TextChanged(object sender, TextChangedEventArgs e) => UpdateTransferProjection();
+
+    private void UpdateTransferProjection()
     {
         if (_currentAccount == null) return;
         if (decimal.TryParse(TxtTransferAmount.Text.Trim(), out decimal amt) && amt > 0)
@@ -777,18 +803,18 @@ public partial class MainWindow : Window
             if (amt > _currentAccount.Balance)
             {
                 TxtTransferProjection.Text = $"Insufficient funds. Available balance: KES {_currentAccount.Balance:N2}.";
-                TxtTransferProjection.Foreground = BrushDangerText;
+                TxtTransferProjection.Foreground = Res("ToastDangerTextBrush");
             }
             else
             {
                 TxtTransferProjection.Text = $"Projected Remaining Balance: KES {_currentAccount.Balance - amt:N2}  (-KES {amt:N2})";
-                TxtTransferProjection.Foreground = BrushSuccessText;
+                TxtTransferProjection.Foreground = Res("ToastSuccessTextBrush");
             }
         }
         else
         {
             TxtTransferProjection.Text = "Projected Remaining Balance: Enter an amount above to preview.";
-            TxtTransferProjection.Foreground = BrushNeutralText;
+            TxtTransferProjection.Foreground = Res("ToastNeutralTextBrush");
         }
     }
 
